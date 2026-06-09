@@ -1,0 +1,261 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+
+<div class="page-header">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h4 class="fw-bold mb-1">Welcome back, {{ user.username }}!</h4>
+                <p class="text-muted mb-0">Here's your resume optimization overview</p>
+            </div>
+            <a href="{% url 'analysis:new' %}" class="btn btn-primary">
+                <i class="bi bi-plus-lg me-1"></i> New Analysis
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <div class="row g-4 mb-4">
+        <div class="col-md-3">
+            <div class="stat-card card">
+                <div class="stat-icon" style="background: rgba(108,92,231,0.1); color: #6C5CE7;">
+                    <i class="bi bi-file-text"></i>
+                </div>
+                <div class="stat-value">{{ total_analyses }}</div>
+                <div class="stat-label">Total Analyses</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card card">
+                <div class="stat-icon" style="background: rgba(0,206,201,0.1); color: #00CEC9;">
+                    <i class="bi bi-trophy"></i>
+                </div>
+                <div class="stat-value">{{ avg_ats_score }}%</div>
+                <div class="stat-label">Average ATS Score</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card card">
+                <div class="stat-icon" style="background: rgba(253,121,168,0.1); color: #FD79A8;">
+                    <i class="bi bi-files"></i>
+                </div>
+                <div class="stat-value">{{ resume_count }}</div>
+                <div class="stat-label">Resumes</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card card">
+                <div class="stat-icon" style="background: rgba(0,184,148,0.1); color: #00B894;">
+                    <i class="bi bi-bell"></i>
+                </div>
+                <div class="stat-value">{{ unread_notifications }}</div>
+                <div class="stat-label">Notifications</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-8">
+            <div class="card p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0">Score Trend</h5>
+                    <span class="text-muted small">Last 20 analyses</span>
+                </div>
+                <div class="chart-container">
+                    <canvas id="scoreTrendChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card p-4">
+                <h5 class="fw-bold mb-3">Score Distribution</h5>
+                <div class="chart-container" style="height: 200px;">
+                    <canvas id="scoreDistributionChart"></canvas>
+                </div>
+                <div class="mt-3">
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span>Excellent (80+)</span>
+                        <span class="fw-bold">{{ score_distribution.excellent }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span>Good (60-80)</span>
+                        <span class="fw-bold">{{ score_distribution.good }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span>Average (40-60)</span>
+                        <span class="fw-bold">{{ score_distribution.average }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between small">
+                        <span>Needs Work (0-40)</span>
+                        <span class="fw-bold">{{ score_distribution.poor }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span>Recent Analyses</span>
+                    <a href="{% url 'analysis:list' %}" class="text-decoration-none small">View all</a>
+                </div>
+                <div class="card-body p-0">
+                    {% if recent_analyses %}
+                        {% for analysis in recent_analyses %}
+                        <div class="d-flex justify-content-between align-items-center p-3 border-bottom">
+                            <div>
+                                <strong class="d-block">{{ analysis.job_description.title }}</strong>
+                                <small class="text-muted">
+                                    {{ analysis.resume.title }} &middot; {{ analysis.created_at|timesince }} ago
+                                </small>
+                            </div>
+                            <div class="text-end">
+                                {% if analysis.status == 'completed' %}
+                                    <span class="fw-bold" style="color: {% if analysis.ats_score >= 75 %}var(--success){% elif analysis.ats_score >= 50 %}var(--warning){% else %}var(--danger){% endif %}">
+                                        {{ analysis.ats_score }}%
+                                    </span>
+                                    <br>
+                                    <small class="text-muted">{{ analysis.recruiter_recommendation|title }}</small>
+                                {% elif analysis.status == 'processing' %}
+                                    <div class="spinner-border spinner-border-sm text-primary"></div>
+                                {% else %}
+                                    <span class="badge bg-warning">{{ analysis.status }}</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="empty-state">
+                            <div class="empty-icon"><i class="bi bi-file-text"></i></div>
+                            <h6>No analyses yet</h6>
+                            <p class="text-muted small">Upload a resume and run your first analysis!</p>
+                            <a href="{% url 'resumes:upload' %}" class="btn btn-primary btn-sm">Get Started</a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span>Most Missing Skills</span>
+                    <span class="text-muted small">Based on your analyses</span>
+                </div>
+                <div class="card-body">
+                    {% if missing_skills %}
+                        {% for skill, count in missing_skills %}
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="skill-badge skill-missing">
+                                <i class="bi bi-x-circle me-1"></i>{{ skill }}
+                            </span>
+                            <small class="text-muted">Missing in {{ count }} analysis{{ count|pluralize }}</small>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="text-center py-4 text-muted">
+                            <i class="bi bi-check-circle text-success fs-4 d-block mb-2"></i>
+                            <small>No missing skills identified yet. Run an analysis to see gaps.</small>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <span>Recent Activity</span>
+                </div>
+                <div class="card-body p-0">
+                    {% if recent_activities %}
+                        {% for activity in recent_activities %}
+                        <div class="d-flex align-items-center p-3 border-bottom">
+                            <div class="me-3">
+                                <span class="badge bg-light text-dark p-2">
+                                    {% if activity.activity_type == 'upload' %}<i class="bi bi-cloud-upload text-primary"></i>
+                                    {% elif activity.activity_type == 'analyze' %}<i class="bi bi-search text-info"></i>
+                                    {% elif activity.activity_type == 'download' %}<i class="bi bi-download text-success"></i>
+                                    {% else %}<i class="bi bi-activity text-secondary"></i>{% endif %}
+                                </span>
+                            </div>
+                            <div>
+                                <strong class="d-block small">{{ activity.description }}</strong>
+                                <small class="text-muted">{{ activity.created_at|timesince }} ago</small>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="text-center py-4 text-muted small">No activity yet</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    {% if scores_over_time %}
+    var ctx = document.getElementById('scoreTrendChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: [{% for s in scores_over_time %}'{{ s.created_at|date:"M d" }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+            datasets: [{
+                label: 'ATS Score',
+                data: [{% for s in scores_over_time %}{{ s.ats_score }}{% if not forloop.last %},{% endif %}{% endfor %}],
+                borderColor: '#6C5CE7',
+                backgroundColor: 'rgba(108, 92, 231, 0.1)',
+                fill: true,
+                tension: 0.4,
+                pointRadius: 4,
+                pointBackgroundColor: '#6C5CE7',
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { beginAtZero: true, max: 100, grid: { color: 'rgba(0,0,0,0.05)' } },
+                x: { grid: { display: false } }
+            }
+        }
+    });
+    {% endif %}
+
+    var dctx = document.getElementById('scoreDistributionChart').getContext('2d');
+    new Chart(dctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Excellent', 'Good', 'Average', 'Needs Work'],
+            datasets: [{
+                data: [
+                    {{ score_distribution.excellent }},
+                    {{ score_distribution.good }},
+                    {{ score_distribution.average }},
+                    {{ score_distribution.poor }}
+                ],
+                backgroundColor: ['#00B894', '#6C5CE7', '#FDCB6E', '#E17055'],
+                borderWidth: 0,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            cutout: '70%',
+        }
+    });
+});
+</script>
+{% endblock %}

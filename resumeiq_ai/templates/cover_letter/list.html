@@ -1,0 +1,19 @@
+﻿{% extends 'base.html' %}
+{% block title %}Cover Letters{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div class="container"><h4 class="fw-bold mb-1">Cover Letters</h4><p class="text-muted mb-0">AI-generated cover letters</p></div>
+</div>
+<div class="container">
+    {% if cover_letters %}<div class="row g-4">{% for cl in cover_letters %}
+        <div class="col-md-6">
+            <div class="card p-4">
+                <h6 class="fw-bold">{{ cl.job_description.title }}</h6>
+                <small class="text-muted d-block mb-2">{{ cl.created_at|date:"M d, Y" }} &middot; {{ cl.word_count }} words</small>
+                <p class="small text-muted">{{ cl.content|truncatewords:50 }}</p>
+                <a href="{% url 'cover_letter:generate' cl.analysis.id %}" class="btn btn-sm btn-outline-primary">View</a>
+            </div>
+        </div>{% endfor %}</div>
+    {% else %}<div class="card p-5 text-center"><div class="empty-state"><div class="empty-icon"><i class="bi bi-envelope"></i></div><h5>No cover letters</h5><p class="text-muted">Generate a cover letter from an analysis report.</p></div></div>{% endif %}
+</div>
+{% endblock %}

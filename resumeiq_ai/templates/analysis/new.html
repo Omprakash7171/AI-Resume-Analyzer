@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% block title %}New Analysis{% endblock %}
+{% block content %}
+
+<div class="page-header">
+    <div class="container">
+        <h4 class="fw-bold mb-1">New Analysis</h4>
+        <p class="text-muted mb-0">Select a resume and job description to analyze</p>
+    </div>
+</div>
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <form method="POST">
+                {% csrf_token %}
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <div class="card p-4 h-100">
+                            <h5 class="fw-bold mb-3"><i class="bi bi-file-text me-2 text-primary"></i>Select Resume</h5>
+                            {% if resumes %}
+                                <div class="list-group">
+                                    {% for r in resumes %}
+                                    <label class="list-group-item d-flex align-items-center">
+                                        <input class="form-check-input me-3" type="radio" name="resume" value="{{ r.id }}" {% if selected_resume and selected_resume.id == r.id %}checked{% endif %} required>
+                                        <div>
+                                            <strong>{{ r.title }}</strong>
+                                            <br><small class="text-muted">{{ r.file_format|upper }} &middot; {{ r.word_count }} words</small>
+                                        </div>
+                                    </label>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <div class="text-center py-4">
+                                    <i class="bi bi-cloud-upload text-muted fs-1 d-block mb-2"></i>
+                                    <p class="text-muted mb-3">No resumes uploaded yet</p>
+                                    <a href="{% url 'resumes:upload' %}" class="btn btn-primary btn-sm">Upload Resume</a>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card p-4 h-100">
+                            <h5 class="fw-bold mb-3"><i class="bi bi-briefcase me-2 text-success"></i>Select Job Description</h5>
+                            {% if jobs %}
+                                <div class="list-group mb-3">
+                                    {% for j in jobs %}
+                                    <label class="list-group-item d-flex align-items-center">
+                                        <input class="form-check-input me-3" type="radio" name="job" value="{{ j.id }}" {% if selected_job and selected_job.id == j.id %}checked{% endif %} required>
+                                        <div>
+                                            <strong>{{ j.title }}</strong>
+                                            {% if j.company %}<br><small class="text-muted">{{ j.company }}</small>{% endif %}
+                                        </div>
+                                    </label>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <div class="text-center py-4">
+                                    <i class="bi bi-pencil text-muted fs-1 d-block mb-2"></i>
+                                    <p class="text-muted mb-3">No job descriptions added yet</p>
+                                    <a href="{% url 'jobs:create' %}" class="btn btn-success btn-sm">Add Job Description</a>
+                                </div>
+                            {% endif %}
+                            <div class="mt-auto">
+                                <a href="{% url 'jobs:create' %}" class="btn btn-outline-success btn-sm w-100">
+                                    <i class="bi bi-plus me-1"></i> Add New Job
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% if resumes and jobs %}
+                <div class="text-center mt-4">
+                    <button type="submit" class="btn btn-primary btn-lg px-5">
+                        <i class="bi bi-robot me-2"></i>Start Analysis
+                    </button>
+                </div>
+                {% endif %}
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

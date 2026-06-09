@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Upload Resume{% endblock %}
+{% block content %}
+
+<div class="page-header">
+    <div class="container">
+        <h4 class="fw-bold mb-1">Upload Resume</h4>
+        <p class="text-muted mb-0">Upload your resume to get started with AI analysis</p>
+    </div>
+</div>
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card p-5">
+                <form method="POST" enctype="multipart/form-data" id="uploadForm">
+                    {% csrf_token %}
+                    <div class="upload-zone mb-4" id="uploadZone">
+                        <div class="upload-icon"><i class="bi bi-cloud-arrow-up"></i></div>
+                        <h5>Drop your resume here</h5>
+                        <p class="text-muted mb-3">or click to browse files</p>
+                        <input type="file" name="file" id="fileInput" accept=".pdf,.docx,.doc" class="d-none" required>
+                        <div class="d-flex justify-content-center gap-3">
+                            <span class="badge bg-light text-dark"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</span>
+                            <span class="badge bg-light text-dark"><i class="bi bi-file-earmark-word me-1"></i>DOCX</span>
+                            <span class="badge bg-light text-dark"><i class="bi bi-file-earmark me-1"></i>DOC</span>
+                        </div>
+                        <div class="mt-3 text-muted small">Max file size: 10MB</div>
+                    </div>
+
+                    <div id="fileInfo" class="d-none mb-4">
+                        <div class="card bg-light p-3">
+                            <div class="d-flex align-items-center">
+                                <i class="bi bi-file-earmark-check text-success fs-3 me-3"></i>
+                                <div>
+                                    <strong id="fileName">file.pdf</strong>
+                                    <br>
+                                    <small class="text-muted" id="fileSize">0 KB</small>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-outline-danger ms-auto" id="removeFile">
+                                    <i class="bi bi-x"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-medium">Resume Title</label>
+                        <input type="text" name="title" class="form-control" placeholder="e.g., Software Engineer Resume 2024" value="My Resume">
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 py-2" id="submitBtn">
+                        <i class="bi bi-cloud-upload me-2"></i>Upload & Continue
+                    </button>
+                </form>
+            </div>
+
+            <div class="card mt-4 p-4">
+                <h6 class="fw-bold mb-3"><i class="bi bi-info-circle me-2"></i>Tips for Best Results</h6>
+                <ul class="small text-muted mb-0">
+                    <li class="mb-1">Use a clean, text-based resume format</li>
+                    <li class="mb-1">Avoid images, graphics, or complex tables</li>
+                    <li class="mb-1">Include relevant keywords for your target role</li>
+                    <li>Keep your resume to 1-2 pages for optimal ATS parsing</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const uploadZone = document.getElementById('uploadZone');
+    const fileInput = document.getElementById('fileInput');
+    const fileInfo = document.getElementById('fileInfo');
+    const fileName = document.getElementById('fileName');
+    const fileSize = document.getElementById('fileSize');
+    const removeFile = document.getElementById('removeFile');
+
+    uploadZone.addEventListener('click', () => fileInput.click());
+
+    uploadZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        uploadZone.classList.add('dragover');
+    });
+
+    uploadZone.addEventListener('dragleave', () => {
+        uploadZone.classList.remove('dragover');
+    });
+
+    uploadZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        uploadZone.classList.remove('dragover');
+        if (e.dataTransfer.files.length) {
+            fileInput.files = e.dataTransfer.files;
+            updateFileInfo();
+        }
+    });
+
+    fileInput.addEventListener('change', updateFileInfo);
+
+    removeFile.addEventListener('click', () => {
+        fileInput.value = '';
+        fileInfo.classList.add('d-none');
+        uploadZone.style.display = '';
+    });
+
+    function updateFileInfo() {
+        if (fileInput.files.length) {
+            const file = fileInput.files[0];
+            fileName.textContent = file.name;
+            fileSize.textContent = (file.size / 1024).toFixed(1) + ' KB';
+            fileInfo.classList.remove('d-none');
+        }
+    }
+});
+</script>
+{% endblock %}

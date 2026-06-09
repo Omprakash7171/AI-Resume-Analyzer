@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+
+<div class="page-header">
+    <div class="container">
+        <h4 class="fw-bold mb-1">Settings</h4>
+        <p class="text-muted mb-0">Customize your experience</p>
+    </div>
+</div>
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card p-4 mb-4">
+                <h5 class="fw-bold mb-4"><i class="bi bi-palette me-2"></i>Preferences</h5>
+                <form method="POST">
+                    {% csrf_token %}
+                    <div class="mb-4">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" name="dark_mode" id="darkMode" {% if user.dark_mode %}checked{% endif %}>
+                            <label class="form-check-label" for="darkMode">
+                                <strong>Dark Mode</strong>
+                                <br><small class="text-muted">Switch between light and dark theme</small>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" name="email_notifications" id="emailNotif" {% if user.email_notifications %}checked{% endif %}>
+                            <label class="form-check-label" for="emailNotif">
+                                <strong>Email Notifications</strong>
+                                <br><small class="text-muted">Receive analysis completion updates via email</small>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label fw-medium">Preferred Language</label>
+                        <select name="preferred_language" class="form-select">
+                            <option value="en" {% if user.preferred_language == 'en' %}selected{% endif %}>English</option>
+                            <option value="es" {% if user.preferred_language == 'es' %}selected{% endif %}>Spanish</option>
+                            <option value="fr" {% if user.preferred_language == 'fr' %}selected{% endif %}>French</option>
+                            <option value="de" {% if user.preferred_language == 'de' %}selected{% endif %}>German</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Save Settings</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

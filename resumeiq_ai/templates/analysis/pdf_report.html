@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <style>
+        @page { margin: 2cm; }
+        body { font-family: 'Helvetica', 'Arial', sans-serif; color: #333; font-size: 11pt; line-height: 1.5; }
+        h1 { color: #6C5CE7; font-size: 24pt; margin-bottom: 5px; }
+        h2 { color: #2D3436; font-size: 16pt; border-bottom: 2px solid #6C5CE7; padding-bottom: 5px; }
+        h3 { color: #6C5CE7; font-size: 13pt; }
+        .header { text-align: center; margin-bottom: 30px; padding-bottom: 20px; border-bottom: 3px solid #6C5CE7; }
+        .score-box { display: inline-block; padding: 10px 20px; margin: 5px; border-radius: 8px; text-align: center; }
+        .score-box .label { font-size: 9pt; color: #666; }
+        .score-box .value { font-size: 18pt; font-weight: bold; }
+        .matched { background: #d4edda; color: #155724; }
+        .missing { background: #f8d7da; color: #721c24; }
+        .strong { background: #00B894; color: white; }
+        .moderate { background: #FDCB6E; color: #333; }
+        .weak { background: #E17055; color: white; }
+        .section { margin-bottom: 20px; }
+        table { width: 100%; border-collapse: collapse; margin: 10px 0; }
+        th, td { padding: 8px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background: #f8f9fa; }
+        ul { margin: 5px 0; padding-left: 20px; }
+        li { margin-bottom: 5px; }
+        .footer { text-align: center; color: #999; font-size: 8pt; margin-top: 40px; border-top: 1px solid #ddd; padding-top: 10px; }
+        .badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 9pt; margin: 2px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>ResumeIQ AI</h1>
+        <p style="color: #666;">ATS Analysis Report</p>
+        <p>Generated: {% now "F d, Y" %}</p>
+    </div>
+
+    <div class="section">
+        <h2>Analysis Overview</h2>
+        <table>
+            <tr><th>Resume</th><td>{{ analysis.resume.title }}</td></tr>
+            <tr><th>Job Title</th><td>{{ analysis.job_description.title }}</td></tr>
+            {% if analysis.job_description.company %}<tr><th>Company</th><td>{{ analysis.job_description.company }}</td></tr>{% endif %}
+            <tr><th>ATS Score</th><td><strong>{{ analysis.ats_score }}%</strong></td></tr>
+            <tr><th>Match Percentage</th><td>{{ analysis.match_percentage }}%</td></tr>
+            <tr><th>Interview Readiness</th><td>{{ analysis.interview_readiness }}%</td></tr>
+            <tr><th>Recruiter Recommendation</th><td><span class="badge {{ analysis.recruiter_recommendation }}">{{ analysis.get_recruiter_recommendation_display }}</span></td></tr>
+            <tr><th>AI Model</th><td>{{ analysis.ai_model_used|default:"AI" }}</td></tr>
+            <tr><th>Analysis Date</th><td>{{ analysis.created_at|date:"F d, Y H:i" }}</td></tr>
+        </table>
+    </div>
+
+    <div class="section">
+        <h2>Score Breakdown</h2>
+        <table>
+            <tr><th>Category</th><th>Score</th><th>Weight</th><th>Weighted</th></tr>
+            <tr><td>Skills Match</td><td>{{ analysis.skills_match_score|default:"0" }}%</td><td>40%</td><td>{{ analysis.skills_match_score|floatformat:0|default:"0"|add:"0" }}</td></tr>
+            <tr><td>Experience Match</td><td>{{ analysis.experience_match_score|default:"0" }}%</td><td>25%</td><td>{{ analysis.experience_match_score|floatformat:0|default:"0"|add:"0" }}</td></tr>
+            <tr><td>Keyword Match</td><td>{{ analysis.keyword_match_score|default:"0" }}%</td><td>15%</td><td>{{ analysis.keyword_match_score|floatformat:0|default:"0"|add:"0" }}</td></tr>
+            <tr><td>Education Match</td><td>{{ analysis.education_match_score|default:"0" }}%</td><td>10%</td><td>{{ analysis.education_match_score|floatformat:0|default:"0"|add:"0" }}</td></tr>
+            <tr><td>Resume Quality</td><td>{{ analysis.resume_quality_score|default:"0" }}%</td><td>10%</td><td>{{ analysis.resume_quality_score|floatformat:0|default:"0"|add:"0" }}</td></tr>
+            <tr style="font-weight: bold;"><td>Total</td><td>{{ analysis.ats_score }}%</td><td>100%</td><td>{{ analysis.ats_score }}</td></tr>
+        </table>
+    </div>
+
+    <div class="section">
+        <h2>Skills Analysis</h2>
+        <h3>Matched Skills ({{ analysis.matched_skills|length }})</h3>
+        <p>{% for s in analysis.matched_skills %}<span class="badge matched">{{ s }}</span> {% endfor %}</p>
+        <h3>Missing Skills ({{ analysis.missing_skills|length }})</h3>
+        <p>{% for s in analysis.missing_skills %}<span class="badge missing">{{ s }}</span> {% endfor %}</p>
+    </div>
+
+    <div class="section">
+        <h2>Strengths</h2>
+        <ul>{% for s in analysis.strengths %}<li>{{ s }}</li>{% empty %}<li>No specific strengths identified</li>{% endfor %}</ul>
+    </div>
+
+    <div class="section">
+        <h2>Weaknesses</h2>
+        <ul>{% for w in analysis.weaknesses %}<li>{{ w }}</li>{% empty %}<li>No specific weaknesses identified</li>{% endfor %}</ul>
+    </div>
+
+    <div class="section">
+        <h2>Improvement Suggestions</h2>
+        <ol>{% for s in analysis.suggestions %}<li>{{ s }}</li>{% empty %}<li>No suggestions available</li>{% endfor %}</ol>
+    </div>
+
+    {% if analysis.detailed_analysis %}
+    <div class="section">
+        <h2>Detailed Analysis</h2>
+        {% if analysis.detailed_analysis.skills_analysis %}<h3>Skills</h3><p>{{ analysis.detailed_analysis.skills_analysis }}</p>{% endif %}
+        {% if analysis.detailed_analysis.experience_analysis %}<h3>Experience</h3><p>{{ analysis.detailed_analysis.experience_analysis }}</p>{% endif %}
+        {% if analysis.detailed_analysis.education_analysis %}<h3>Education</h3><p>{{ analysis.detailed_analysis.education_analysis }}</p>{% endif %}
+        {% if analysis.detailed_analysis.overall_assessment %}<h3>Overall</h3><p>{{ analysis.detailed_analysis.overall_assessment }}</p>{% endif %}
+    </div>
+    {% endif %}
+
+    <div class="footer">
+        <p>Generated by ResumeIQ AI - AI-Powered Resume Optimization</p>
+        <p>This report is for informational purposes and does not guarantee interview outcomes.</p>
+    </div>
+</body>
+</html>

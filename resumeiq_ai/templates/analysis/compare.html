@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% block title %}Compare Analyses{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div class="container">
+        <h4 class="fw-bold mb-1">Resume Version Comparison</h4>
+        <p class="text-muted mb-0">Track your score improvements across analyses</p>
+    </div>
+</div>
+<div class="container">
+    {% if analyses %}
+    <div class="card p-4">
+        <div class="chart-container" style="height: 400px;">
+            <canvas id="compareChart"></canvas>
+        </div>
+    </div>
+    <div class="mt-4">
+        <table class="table card">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Job Title</th>
+                    <th>Date</th>
+                    <th>ATS Score</th>
+                    <th>Match %</th>
+                    <th>Skills</th>
+                    <th>Missing</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in analyses %}
+                <tr>
+                    <td>{{ forloop.revcounter }}</td>
+                    <td>{{ a.job_description.title }}</td>
+                    <td><small>{{ a.created_at|date:"M d, Y" }}</small></td>
+                    <td><span class="fw-bold" style="color: {% if a.ats_score >= 75 %}var(--success){% elif a.ats_score >= 50 %}var(--warning){% else %}var(--danger){% endif %}">{{ a.ats_score }}%</span></td>
+                    <td>{{ a.match_percentage }}%</td>
+                    <td>{{ a.matched_skills|length }}</td>
+                    <td>{{ a.missing_skills|length }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="card p-5 text-center">
+        <div class="empty-state">
+            <div class="empty-icon"><i class="bi bi-arrow-left-right"></i></div>
+            <h5>No analyses to compare</h5>
+            <p class="text-muted">Complete at least two analyses to see comparison.</p>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+{% if analyses %}
+var ctx = document.getElementById('compareChart').getContext('2d');
+new Chart(ctx, {
+    type: 'bar',
+    data: {
+        labels: [{% for a in analyses %}'{{ a.created_at|date:"M d" }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+        datasets: [{
+            label: 'ATS Score',
+            data: [{% for a in analyses %}{{ a.ats_score }}{% if not forloop.last %},{% endif %}{% endfor %}],
+            backgroundColor: '#6C5CE7',
+            borderRadius: 6,
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+            y: { beginAtZero: true, max: 100 }
+        }
+    }
+});
+{% endif %}
+</script>
+{% endblock %}

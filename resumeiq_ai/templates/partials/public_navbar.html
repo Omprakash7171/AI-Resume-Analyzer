@@ -1,0 +1,21 @@
+{% load static %}
+<nav class="navbar navbar-expand-lg sticky-top">
+    <div class="container">
+        <a class="navbar-brand" href="{% url 'landing' %}">
+            <i class="bi bi-brain me-2"></i>ResumeIQ
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarPublic">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarPublic">
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item"><a class="nav-link" href="{% url 'landing' %}#features">Features</a></li>
+                <li class="nav-item"><a class="nav-link" href="{% url 'landing' %}#pricing">Pricing</a></li>
+            </ul>
+            <div class="d-flex align-items-center gap-2">
+                <a href="{% url 'accounts:login' %}" class="btn btn-outline-primary btn-sm">Log In</a>
+                <a href="{% url 'accounts:register' %}" class="btn btn-primary btn-sm">Get Started Free</a>
+            </div>
+        </div>
+    </div>
+</nav>

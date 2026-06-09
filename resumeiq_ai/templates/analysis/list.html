@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+{% block title %}Analysis History{% endblock %}
+{% block content %}
+
+<div class="page-header">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h4 class="fw-bold mb-1">Analysis History</h4>
+                <p class="text-muted mb-0">View all your resume analyses</p>
+            </div>
+            <a href="{% url 'resumes:upload' %}" class="btn btn-primary btn-sm">
+                <i class="bi bi-plus-lg me-1"></i> New Analysis
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    {% if analyses %}
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Job Title</th>
+                        <th>Resume</th>
+                        <th>ATS Score</th>
+                        <th>Status</th>
+                        <th>Date</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for a in analyses %}
+                    <tr>
+                        <td>
+                            <strong>{{ a.job_description.title }}</strong>
+                            {% if a.job_description.company %}<br><small class="text-muted">{{ a.job_description.company }}</small>{% endif %}
+                        </td>
+                        <td><small>{{ a.resume.title }}</small></td>
+                        <td>
+                            {% if a.status == 'completed' %}
+                                <span class="fw-bold" style="color: {% if a.ats_score >= 75 %}var(--success){% elif a.ats_score >= 50 %}var(--warning){% else %}var(--danger){% endif %}">
+                                    {{ a.ats_score }}%
+                                </span>
+                            {% elif a.status == 'processing' %}
+                                <span class="badge bg-info">Processing</span>
+                            {% else %}
+                                <span class="badge bg-secondary">{{ a.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if a.recruiter_recommendation %}
+                                <span class="badge bg-{% if a.recruiter_recommendation == 'strong' %}success{% elif a.recruiter_recommendation == 'moderate' %}warning{% else %}danger{% endif %}">
+                                    {{ a.get_recruiter_recommendation_display }}
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td><small class="text-muted">{{ a.created_at|date:"M d, Y" }}</small></td>
+                        <td>
+                            <div class="d-flex gap-1">
+                                <a href="{% url 'analysis:detail' a.id %}" class="btn btn-sm btn-outline-primary" title="View">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="{% url 'analysis:pdf' a.id %}" class="btn btn-sm btn-outline-secondary" title="Download PDF">
+                                    <i class="bi bi-download"></i>
+                                </a>
+                                <a href="{% url 'analysis:delete' a.id %}" class="btn btn-sm btn-outline-danger" title="Delete">
+                                    <i class="bi bi-trash"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% else %}
+    <div class="card p-5 text-center">
+        <div class="empty-state">
+            <div class="empty-icon"><i class="bi bi-file-bar-graph"></i></div>
+            <h5>No analyses yet</h5>
+            <p class="text-muted">Upload a resume and run your first ATS analysis!</p>
+            <a href="{% url 'resumes:upload' %}" class="btn btn-primary">Get Started</a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

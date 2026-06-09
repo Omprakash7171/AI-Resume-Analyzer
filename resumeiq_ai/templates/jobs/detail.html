@@ -1,0 +1,11 @@
+﻿{% extends 'base.html' %}
+{% block title %}{{ job.title }}{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div class="container d-flex justify-content-between align-items-center">
+        <div><h4 class="fw-bold mb-1">{{ job.title }}</h4>{% if job.company %}<p class="text-muted mb-0">{{ job.company }}</p>{% endif %}</div>
+        <a href="{% url 'analysis:new_with_job' job.id %}" class="btn btn-primary btn-sm"><i class="bi bi-robot me-1"></i>Analyze</a>
+    </div>
+</div>
+<div class="container"><div class="card p-4"><pre class="small text-muted" style="white-space: pre-wrap;">{{ job.raw_text }}</pre></div></div>
+{% endblock %}

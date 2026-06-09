@@ -1,0 +1,31 @@
+﻿{% extends 'base.html' %}
+{% block title %}{{ resume.title }}{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div class="container d-flex justify-content-between align-items-center">
+        <div><h4 class="fw-bold mb-1">{{ resume.title }}</h4><p class="text-muted mb-0">{{ resume.file_format|upper }} &middot; {{ resume.word_count }} words</p></div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'analysis:new_with_resume' resume.id %}" class="btn btn-primary btn-sm"><i class="bi bi-robot me-1"></i>Analyze</a>
+            <a href="{% url 'resumes:delete' resume.id %}" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash me-1"></i></a>
+        </div>
+    </div>
+</div>
+<div class="container">
+    <div class="row g-4">
+        <div class="col-md-8"><div class="card p-4"><h6 class="fw-bold mb-3">Extracted Text</h6><pre class="small text-muted" style="white-space: pre-wrap; max-height: 500px; overflow-y: auto;">{{ resume.raw_text|default:"No text extracted" }}</pre></div></div>
+        <div class="col-md-4">
+            <div class="card p-4 mb-4"><h6 class="fw-bold mb-3">Details</h6>
+                <div class="mb-2"><small class="text-muted d-block">Status</small><span class="fw-bold">{{ resume.get_status_display }}</span></div>
+                <div class="mb-2"><small class="text-muted d-block">File Size</small><span class="fw-bold">{{ resume.file_size|filesizeformat }}</span></div>
+                <div class="mb-2"><small class="text-muted d-block">Pages</small><span class="fw-bold">{{ resume.page_count }}</span></div>
+                <div class="mb-2"><small class="text-muted d-block">Analyses</small><span class="fw-bold">{{ resume.analysis_count }}</span></div>
+                <div><small class="text-muted d-block">Uploaded</small><span class="fw-bold small">{{ resume.created_at|date:"M d, Y" }}</span></div>
+            </div>
+            <div class="card p-4"><h6 class="fw-bold mb-3">Contact Info</h6>
+                {% if resume.parsed_data.emails %}<div class="mb-2"><small class="text-muted d-block">Email</small>{% for e in resume.parsed_data.emails %}<span class="d-block small">{{ e }}</span>{% endfor %}</div>{% endif %}
+                {% if resume.parsed_data.phones %}<div class="mb-2"><small class="text-muted d-block">Phone</small>{% for p in resume.parsed_data.phones %}<span class="d-block small">{{ p }}</span>{% endfor %}</div>{% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

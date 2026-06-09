@@ -1,0 +1,30 @@
+﻿{% extends 'base.html' %}
+{% block title %}My Resumes{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div class="container d-flex justify-content-between align-items-center">
+        <div><h4 class="fw-bold mb-1">My Resumes</h4><p class="text-muted mb-0">Manage your uploaded resumes</p></div>
+        <a href="{% url 'resumes:upload' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus me-1"></i>Upload New</a>
+    </div>
+</div>
+<div class="container">
+    {% if resumes %}<div class="row g-4">{% for r in resumes %}
+        <div class="col-md-4">
+            <div class="card p-4">
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="badge bg-light text-dark">{{ r.file_format|upper }}</span>
+                    <small class="text-muted">{{ r.created_at|date:"M d, Y" }}</small>
+                </div>
+                <h6 class="fw-bold">{{ r.title }}</h6>
+                <small class="text-muted d-block mb-2">{{ r.word_count }} words &middot; {{ r.page_count }} page{{ r.page_count|pluralize }}</small>
+                {% if r.status == 'completed' %}<span class="badge bg-success mb-2">Parsed</span>{% else %}<span class="badge bg-warning mb-2">{{ r.status }}</span>{% endif %}
+                <div class="mt-auto d-flex gap-1">
+                    <a href="{% url 'resumes:detail' r.id %}" class="btn btn-sm btn-outline-primary flex-grow-1">View</a>
+                    <a href="{% url 'analysis:new_with_resume' r.id %}" class="btn btn-sm btn-primary flex-grow-1">Analyze</a>
+                    <a href="{% url 'resumes:delete' r.id %}" class="btn btn-sm btn-outline-danger" title="Delete"><i class="bi bi-trash"></i></a>
+                </div>
+            </div>
+        </div>{% endfor %}</div>
+    {% else %}<div class="card p-5 text-center"><div class="empty-state"><div class="empty-icon"><i class="bi bi-file-text"></i></div><h5>No resumes</h5><p class="text-muted">Upload your first resume to get started.</p><a href="{% url 'resumes:upload' %}" class="btn btn-primary">Upload Resume</a></div></div>{% endif %}
+</div>
+{% endblock %}

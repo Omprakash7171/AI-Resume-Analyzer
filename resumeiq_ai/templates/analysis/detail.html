@@ -1,0 +1,395 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Analysis Report{% endblock %}
+{% block content %}
+
+<div class="page-header">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h4 class="fw-bold mb-1">Analysis Report</h4>
+                <p class="text-muted mb-0">{{ analysis.job_description.title }}{% if analysis.job_description.company %} at {{ analysis.job_description.company }}{% endif %}</p>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{% url 'analysis:pdf' analysis.id %}" class="btn btn-outline-primary">
+                    <i class="bi bi-download me-1"></i> PDF
+                </a>
+                <button class="btn btn-outline-secondary" onclick="navigator.clipboard.writeText(window.location.origin + '{% url 'analysis:shared' analysis.share_token %}')">
+                    <i class="bi bi-share me-1"></i> Share
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    {% if analysis.status == 'processing' %}
+    <div class="card p-5 text-center">
+        <div class="loading-spinner mx-auto mb-3"></div>
+        <h5>Analyzing Your Resume</h5>
+        <p class="text-muted">Our AI is comparing your resume against the job requirements...</p>
+        <div class="analysis-progress mt-3">
+            <div class="progress-bar" id="progressBar" style="width: {{ analysis.progress }}%"></div>
+        </div>
+        <small class="text-muted mt-2" id="progressText">{{ analysis.progress }}% complete</small>
+    </div>
+
+    {% elif analysis.status == 'failed' %}
+    <div class="card p-5 text-center">
+        <i class="bi bi-exclamation-triangle text-danger fs-1 mb-3"></i>
+        <h5>Analysis Failed</h5>
+        <p class="text-muted">{{ analysis.error_message|default:"An error occurred during analysis." }}</p>
+        <a href="{% url 'analysis:new' %}" class="btn btn-primary">Try Again</a>
+    </div>
+
+    {% elif analysis.status == 'completed' %}
+    <div class="row g-4 mb-4">
+        <div class="col-md-3">
+            <div class="stat-card card text-center">
+                <div class="stat-value" style="color: {% if analysis.ats_score >= 75 %}var(--success){% elif analysis.ats_score >= 50 %}var(--warning){% else %}var(--danger){% endif %}">
+                    {{ analysis.ats_score }}%
+                </div>
+                <div class="stat-label">ATS Score</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card card text-center">
+                <div class="stat-value" style="color: var(--primary);">{{ analysis.match_percentage }}%</div>
+                <div class="stat-label">Match Rate</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card card text-center">
+                <div class="stat-value" style="color: var(--secondary);">{{ analysis.interview_readiness }}%</div>
+                <div class="stat-label">Interview Ready</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card card text-center">
+                <div class="recruiter-badge recruiter-{{ analysis.recruiter_recommendation }} mb-2">
+                    <i class="bi bi-{% if analysis.recruiter_recommendation == 'strong' %}check-circle{% elif analysis.recruiter_recommendation == 'moderate' %}dash-circle{% else %}x-circle{% endif %} me-2"></i>
+                    {{ analysis.get_recruiter_recommendation_display }}
+                </div>
+                <div class="stat-label">Recruiter View</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-8">
+            <div class="card p-4">
+                <h5 class="fw-bold mb-4">Score Breakdown</h5>
+                <div class="score-breakdown">
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>Skills Match <span class="text-muted small">(40%)</span></span>
+                            <span class="fw-bold">{{ analysis.skills_match_score|default:"0" }}%</span>
+                        </div>
+                        <div class="analysis-progress">
+                            <div class="progress-bar" style="width: {{ analysis.skills_match_score|default:"0" }}%; background: var(--gradient-1);"></div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>Experience Match <span class="text-muted small">(25%)</span></span>
+                            <span class="fw-bold">{{ analysis.experience_match_score|default:"0" }}%</span>
+                        </div>
+                        <div class="analysis-progress">
+                            <div class="progress-bar" style="width: {{ analysis.experience_match_score|default:"0" }}%; background: var(--gradient-2);"></div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>Keyword Match <span class="text-muted small">(15%)</span></span>
+                            <span class="fw-bold">{{ analysis.keyword_match_score|default:"0" }}%</span>
+                        </div>
+                        <div class="analysis-progress">
+                            <div class="progress-bar" style="width: {{ analysis.keyword_match_score|default:"0" }}%; background: var(--gradient-3);"></div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>Education Match <span class="text-muted small">(10%)</span></span>
+                            <span class="fw-bold">{{ analysis.education_match_score|default:"0" }}%</span>
+                        </div>
+                        <div class="analysis-progress">
+                            <div class="progress-bar" style="width: {{ analysis.education_match_score|default:"0" }}%; background: var(--success);"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>Resume Quality <span class="text-muted small">(10%)</span></span>
+                            <span class="fw-bold">{{ analysis.resume_quality_score|default:"0" }}%</span>
+                        </div>
+                        <div class="analysis-progress">
+                            <div class="progress-bar" style="width: {{ analysis.resume_quality_score|default:"0" }}%; background: var(--accent);"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card p-4">
+                <div class="score-gauge">
+                    <canvas id="scoreGauge"></canvas>
+                    <div class="score-value">
+                        <h2>{{ analysis.ats_score }}</h2>
+                        <p>ATS Score</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header d-flex align-items-center">
+                    <i class="bi bi-check-circle text-success me-2"></i>
+                    <span>Matched Skills ({{ analysis.matched_skills|length }})</span>
+                </div>
+                <div class="card-body">
+                    {% if analysis.matched_skills %}
+                        {% for skill in analysis.matched_skills %}
+                        <span class="skill-badge skill-matched"><i class="bi bi-check me-1"></i>{{ skill }}</span>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted small mb-0">No skills matched</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header d-flex align-items-center">
+                    <i class="bi bi-x-circle text-danger me-2"></i>
+                    <span>Missing Skills ({{ analysis.missing_skills|length }})</span>
+                </div>
+                <div class="card-body">
+                    {% if analysis.missing_skills %}
+                        {% for skill in analysis.missing_skills %}
+                        <span class="skill-badge skill-missing"><i class="bi bi-x me-1"></i>{{ skill }}</span>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted small mb-0">No missing skills</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header d-flex align-items-center">
+                    <i class="bi bi-star text-warning me-2"></i>
+                    <span>Strengths</span>
+                </div>
+                <div class="card-body">
+                    {% if analysis.strengths %}
+                        <ul class="list-unstyled mb-0">
+                            {% for s in analysis.strengths %}
+                            <li class="mb-2"><i class="bi bi-arrow-right-circle text-success me-2 small"></i>{{ s }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="text-muted small mb-0">No strengths identified</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header d-flex align-items-center">
+                    <i class="bi bi-exclamation-triangle text-warning me-2"></i>
+                    <span>Weaknesses</span>
+                </div>
+                <div class="card-body">
+                    {% if analysis.weaknesses %}
+                        <ul class="list-unstyled mb-0">
+                            {% for w in analysis.weaknesses %}
+                            <li class="mb-2"><i class="bi bi-arrow-right-circle text-danger me-2 small"></i>{{ w }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="text-muted small mb-0">No weaknesses identified</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header">
+            <i class="bi bi-lightbulb text-warning me-2"></i>
+            <span>Improvement Suggestions</span>
+        </div>
+        <div class="card-body">
+            {% if analysis.suggestions %}
+                <div class="row">
+                    {% for s in analysis.suggestions %}
+                    <div class="col-md-6 mb-3">
+                        <div class="d-flex">
+                            <span class="badge bg-primary rounded-pill me-2" style="height: fit-content;">{{ forloop.counter }}</span>
+                            <span>{{ s }}</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="text-muted mb-0">No suggestions available</p>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if analysis.keyword_suggestions %}
+    <div class="card mb-4">
+        <div class="card-header">
+            <i class="bi bi-key text-primary me-2"></i>
+            <span>Keyword Optimization Suggestions</span>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                {% for kw in analysis.keyword_suggestions %}
+                <div class="col-md-4 mb-2">
+                    <span class="skill-badge" style="background: rgba(108,92,231,0.1); color: var(--primary); border: 1px solid rgba(108,92,231,0.2);">
+                        <i class="bi bi-plus me-1"></i>{{ kw }}
+                    </span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if analysis.detailed_analysis %}
+    <div class="card mb-4">
+        <div class="card-header">
+            <i class="bi bi-journal-text me-2"></i>
+            <span>Detailed Analysis</span>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                {% if analysis.detailed_analysis.skills_analysis %}
+                <div class="col-md-6 mb-4">
+                    <h6 class="fw-bold"><i class="bi bi-tools me-2 text-primary"></i>Skills Analysis</h6>
+                    <p class="small text-muted">{{ analysis.detailed_analysis.skills_analysis }}</p>
+                </div>
+                {% endif %}
+                {% if analysis.detailed_analysis.experience_analysis %}
+                <div class="col-md-6 mb-4">
+                    <h6 class="fw-bold"><i class="bi bi-briefcase me-2 text-success"></i>Experience Analysis</h6>
+                    <p class="small text-muted">{{ analysis.detailed_analysis.experience_analysis }}</p>
+                </div>
+                {% endif %}
+                {% if analysis.detailed_analysis.education_analysis %}
+                <div class="col-md-6 mb-4">
+                    <h6 class="fw-bold"><i class="bi bi-book me-2 text-info"></i>Education Analysis</h6>
+                    <p class="small text-muted">{{ analysis.detailed_analysis.education_analysis }}</p>
+                </div>
+                {% endif %}
+                {% if analysis.detailed_analysis.overall_assessment %}
+                <div class="col-md-6 mb-4">
+                    <h6 class="fw-bold"><i class="bi bi-clipboard-check me-2 text-warning"></i>Overall Assessment</h6>
+                    <p class="small text-muted">{{ analysis.detailed_analysis.overall_assessment }}</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="card mb-4">
+        <div class="card-header">
+            <i class="bi bi-activity me-2"></i>
+            <span>Analysis Details</span>
+        </div>
+        <div class="card-body">
+            <div class="row text-center">
+                <div class="col-md-3">
+                    <small class="text-muted">AI Model</small>
+                    <div class="fw-bold">{{ analysis.ai_model_used|default:"AI" }}</div>
+                </div>
+                <div class="col-md-3">
+                    <small class="text-muted">Resume</small>
+                    <div class="fw-bold small">{{ analysis.resume.title }}</div>
+                </div>
+                <div class="col-md-3">
+                    <small class="text-muted">Processed</small>
+                    <div class="fw-bold small">{{ analysis.created_at|date:"M d, Y" }}</div>
+                </div>
+                <div class="col-md-3">
+                    <small class="text-muted">Processing Time</small>
+                    <div class="fw-bold">{{ analysis.processing_time|default:"0"|floatformat:"0" }}s</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="d-flex justify-content-between mb-4">
+        <a href="{% url 'analysis:list' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i> Back to Reports
+        </a>
+        <div class="d-flex gap-2">
+            <a href="{% url 'cover_letter:generate' analysis.id %}" class="btn btn-outline-primary">
+                <i class="bi bi-envelope me-1"></i> Cover Letter
+            </a>
+            <a href="{% url 'interview:generate' analysis.id %}" class="btn btn-outline-primary">
+                <i class="bi bi-question-circle me-1"></i> Interview Questions
+            </a>
+            <a href="{% url 'analysis:delete' analysis.id %}" class="btn btn-outline-danger">
+                <i class="bi bi-trash me-1"></i> Delete
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    {% if analysis.status == 'completed' and analysis.ats_score is not None %}
+    var ctx = document.getElementById('scoreGauge').getContext('2d');
+    var score = {{ analysis.ats_score }};
+    var color = score >= 75 ? '#00B894' : (score >= 50 ? '#FDCB6E' : '#E17055');
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            datasets: [{
+                data: [score, 100 - score],
+                backgroundColor: [color, '#E9ECEF'],
+                borderWidth: 0,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            cutout: '80%',
+            plugins: {
+                legend: { display: false },
+                tooltip: { enabled: false },
+            },
+        },
+    });
+    {% endif %}
+
+    {% if analysis.status == 'processing' %}
+    var progress = {{ analysis.progress }};
+    var interval = setInterval(function() {
+        if (progress < 100) {
+            progress += Math.floor(Math.random() * 5) + 1;
+            if (progress > 100) progress = 100;
+            document.getElementById('progressBar').style.width = progress + '%';
+            document.getElementById('progressText').textContent = progress + '% complete';
+        }
+        if (progress >= 100) {
+            clearInterval(interval);
+            setTimeout(function() { location.reload(); }, 2000);
+        }
+    }, 3000);
+    {% endif %}
+});
+</script>
+{% endblock %}
